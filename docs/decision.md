@@ -1,6 +1,6 @@
 # 설계 결정 기록 (Architecture Decision Records)
 
-> 프로젝트 전반에 걸쳐 내린 주요 설계 판단을 시간 순서로 정리합니다.
+> 프로젝트를 진행하며 내린 주요 설계 판단을 시간 순서로 정리한 문서입니다.
 
 ---
 
@@ -15,6 +15,7 @@
 - 이유: stateless 특성으로 수평 확장에 적합하고, RTR 방식으로 Refresh Token 탈취 후 재사용을 감지할 수 있음. C2C 규모의 서비스에서 세션 방식은 서버 메모리 부담이 큼
 - 대안: 세션 방식 → 서버 상태 의존, 스케일 아웃 시 세션 공유 문제 발생
 - 결정: Access Token(JWT, 단기) + Refresh Token(Redis 저장, 장기) 조합. 토큰 재발급 시 이전 Refresh Token 무효화(rotation). 로그아웃 시 blacklist 등록
+- 비고: 엄밀히 말하면 Rotation 방식이 아닌 save or issue 방식으로 탈취 감지는 불가능함.
 
 ---
 
