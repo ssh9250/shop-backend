@@ -28,6 +28,9 @@ public enum ErrorCode {
     INVALID_ORDER_CANCEL("주문 수락 전에만 취소할 수 있습니다.", HttpStatus.BAD_REQUEST),
     SELF_PURCHASE("본인 상품은 구매할 수 없습니다.", HttpStatus.BAD_REQUEST),
 
+    // CHAT
+    CHAT_ROOM_NOT_FOUND("채팅방을 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+
     // etc
     INVALID_REQUEST("잘못된 요청입니다.", HttpStatus.BAD_REQUEST),
     LOCK_CONFLICT("요청 충돌이 발생하였습니다. 다시 시도해주세요.", HttpStatus.CONFLICT),
