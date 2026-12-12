@@ -20,6 +20,8 @@ public class CreateItemRequestDto {
     @Schema(description = "상품 설명", example = "새 상품")
     private String description;
 
+    @NotNull
+    @PositiveOrZero
     private Integer stock;
 
     @NotNull

@@ -371,7 +371,7 @@ class ItemControllerTest extends IntegrationTestBase {
         void updateItemSuccess() throws Exception {
             String token = loginAndGetAccessToken();
             Item item = createTestItem("수정 전 이름", 100000, false);
-            UpdateItemRequestDto request = new UpdateItemRequestDto("수정 후 이름", "수정된 설명", 200000, true, ItemStatus.ON_SALE);
+            UpdateItemRequestDto request = new UpdateItemRequestDto("수정 후 이름", "수정된 설명", 200000, true, ItemStatus.ON_SALE, null);
 
             mockMvc.perform(put("/api/items/{itemId}", item.getId())
                             .header("Authorization", "Bearer " + token)
@@ -400,7 +400,7 @@ class ItemControllerTest extends IntegrationTestBase {
             Item otherItem = itemRepository.save(Item.create(otherMember, "타인의 상품", "설명", 1, 100000, false));
 
             String token = loginAndGetAccessToken();
-            UpdateItemRequestDto request = new UpdateItemRequestDto("탈취", "탈취", 1, false, ItemStatus.ON_SALE);
+            UpdateItemRequestDto request = new UpdateItemRequestDto("탈취", "탈취", 1, false, ItemStatus.ON_SALE, null);
 
             mockMvc.perform(put("/api/items/{itemId}", otherItem.getId())
                             .header("Authorization", "Bearer " + token)
@@ -417,7 +417,7 @@ class ItemControllerTest extends IntegrationTestBase {
             Item item = createTestItem("기타", 100000, false);
 
             // 먼저 RESERVED로 상태 변경
-            UpdateItemRequestDto reserveRequest = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED);
+            UpdateItemRequestDto reserveRequest = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED, null);
             mockMvc.perform(put("/api/items/{itemId}", item.getId())
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -437,7 +437,7 @@ class ItemControllerTest extends IntegrationTestBase {
         @DisplayName("존재하지 않는 상품 수정 시 404 반환")
         void updateItemFail_NotFound() throws Exception {
             String token = loginAndGetAccessToken();
-            UpdateItemRequestDto request = new UpdateItemRequestDto("수정", "설명", 10000, false, ItemStatus.ON_SALE);
+            UpdateItemRequestDto request = new UpdateItemRequestDto("수정", "설명", 10000, false, ItemStatus.ON_SALE, null);
 
             mockMvc.perform(put("/api/items/{itemId}", 99999L)
                             .header("Authorization", "Bearer " + token)
@@ -451,7 +451,7 @@ class ItemControllerTest extends IntegrationTestBase {
         @DisplayName("인증 없이 수정 시 401 반환")
         void updateItemFail_NoAuth() throws Exception {
             Item item = createTestItem("기타", 100000, false);
-            UpdateItemRequestDto request = new UpdateItemRequestDto("수정", "설명", 10000, false, ItemStatus.ON_SALE);
+            UpdateItemRequestDto request = new UpdateItemRequestDto("수정", "설명", 10000, false, ItemStatus.ON_SALE, null);
 
             mockMvc.perform(put("/api/items/{itemId}", item.getId())
                             .contentType(MediaType.APPLICATION_JSON)
@@ -512,7 +512,7 @@ class ItemControllerTest extends IntegrationTestBase {
             Item item = createTestItem("기타", 100000, false);
 
             // RESERVED로 상태 변경 후 삭제 시도
-            UpdateItemRequestDto reserveRequest = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED);
+            UpdateItemRequestDto reserveRequest = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED, null);
             mockMvc.perform(put("/api/items/{itemId}", item.getId())
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)

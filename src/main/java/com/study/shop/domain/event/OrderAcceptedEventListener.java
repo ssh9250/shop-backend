@@ -22,6 +22,5 @@ public class OrderAcceptedEventListener {
     @Transactional
     public void onOrderAccepted(OrderAcceptedEvent event) {
         Item item = itemRepository.findById(event.itemId()).orElseThrow(() -> new ItemNotFoundException(event.itemId()));
-        item.reserveOrSellOut();
     }
 }

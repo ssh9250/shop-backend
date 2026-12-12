@@ -66,7 +66,7 @@ public class ItemController {
     @PutMapping("/{itemId}")
     public ResponseEntity<ApiResponse<Void>> updateItem(@AuthenticationPrincipal CustomUserDetails userDetails,
                                                         @PathVariable Long itemId,
-                                                        @RequestBody UpdateItemRequestDto request) {
+                                                        @RequestBody @Valid UpdateItemRequestDto request) {
         itemService.updateItem(userDetails.getMemberId(), itemId, request);
         return ResponseEntity.ok(ApiResponse.success(null, "상품이 수정되었습니다."));
     }

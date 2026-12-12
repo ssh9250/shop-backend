@@ -5,6 +5,7 @@ import com.study.shop.domain.Item.exception.InvalidAccessException;
 import com.study.shop.domain.category.entity.Category;
 import com.study.shop.domain.category.entity.CategoryItem;
 import com.study.shop.domain.member.entity.Member;
+import com.study.shop.domain.order.exception.StockNotEnoughException;
 import com.study.shop.global.enums.InstrumentCategory;
 import com.study.shop.global.enums.ItemStatus;
 import com.study.shop.global.util.BaseTimeEntity;
@@ -95,17 +96,49 @@ public class Item extends BaseTimeEntity {
         this.price = requestDto.getPrice();
         this.used = requestDto.isUsed();
         this.itemStatus = requestDto.getStatus();
+
+        if (requestDto.getStock() != null) {
+            this.stock = requestDto.getStock();
+        }
+
+        if (requestDto.getStatus() != null) {
+            this.itemStatus = requestDto.getStatus();
+        }
+
+        syncStatusWithStock();
+    }
+
+    private void syncStatusWithStock() {
+        if (itemStatus == ItemStatus.HIDDEN || itemStatus == ItemStatus.RESERVED)
+            return;
+        itemStatus = (stock == 0) ? ItemStatus.SOLD_OUT : ItemStatus.ON_SALE;
     }
 
     public void addStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("복구 수량은 1 이상이어야 합니다.");
+        }
+
         this.stock += quantity;
+
+        if (this.itemStatus == ItemStatus.SOLD_OUT)
+            this.itemStatus = ItemStatus.ON_SALE;
     }
 
     public void removeStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("차감 수량은 1 이상이어야 합니다.");
+        }
+
         this.stock -= quantity;
+
+        if (stock < 0)
+            throw new StockNotEnoughException(this.id);
+        if (stock == 0)
+            this.itemStatus = ItemStatus.SOLD_OUT;
     }
 
-    public void reserveOrSellOut() {
-        this.itemStatus = stock > 0 ? ItemStatus.RESERVED : ItemStatus.SOLD_OUT;
+    public void reserve() {
+        this.itemStatus = ItemStatus.RESERVED;
     }
 }

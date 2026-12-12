@@ -3,6 +3,7 @@ package com.study.shop.domain.Item.dto;
 import com.study.shop.global.enums.InstrumentCategory;
 import com.study.shop.global.enums.ItemStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 
 @Getter
@@ -25,4 +26,7 @@ public class UpdateItemRequestDto {
 
     @Schema(description = "현재 상태", example = "ON_SALE")
     private ItemStatus status;
+
+    @PositiveOrZero
+    private Integer stock;
 }
