@@ -71,10 +71,6 @@ public class ItemService {
 
         validateItemAccess(item, memberId);
 
-        if (!item.getItemStatus().equals(ItemStatus.ON_SALE)) {
-            throw new AccessDeniedException("판매중인 상품만 수정할 수 있습니다.");
-        }
-
         item.update(request);
     }
 
@@ -83,10 +79,6 @@ public class ItemService {
                 .orElseThrow(() -> new ItemNotFoundException(itemId));
 
         validateItemAccess(item, memberId);
-
-        if (!item.getItemStatus().equals(ItemStatus.ON_SALE)) {
-            throw new AccessDeniedException("판매중인 상품만 삭제할 수 있습니다.");
-        }
 
         itemRepository.deleteById(itemId);
     }
