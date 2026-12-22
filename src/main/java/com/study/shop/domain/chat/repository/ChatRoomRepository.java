@@ -1,6 +1,8 @@
 package com.study.shop.domain.chat.repository;
 
 import com.study.shop.domain.chat.entity.ChatRoom;
+import com.study.shop.domain.chat.entity.ChatRoomStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,9 +12,15 @@ import java.util.Optional;
 
 public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
 
-    @Query("SELECT r FROM ChatRoom r WHERE (r.sender.id = :memberId OR r.receiver.id = :memberId)")
+    @EntityGraph(attributePaths = {"item", "buyer", "seller"})
+    @Query("SELECT r FROM ChatRoom r WHERE r.buyer.id = :memberId OR r.seller.id = :memberId ORDER BY r.createdAt DESC")
     List<ChatRoom> findAllByMemberId(@Param("memberId") Long memberId);
 
-    @Query("SELECT r FROM ChatRoom r WHERE (r.sender.id = :senderId AND r.receiver.id = :receiverId) OR (r.sender.id = :receiverId AND r.receiver.id = :senderId)")
-    Optional<ChatRoom> findByTwoMembers(@Param("senderId") Long senderId, @Param("receiverId") Long receiverId);
+    @EntityGraph(attributePaths = {"item", "buyer", "seller"})
+    Optional<ChatRoom> findWithDetailsById(Long id);
+
+    List<ChatRoom> findAllByItemIdAndStatus(Long itemId, ChatRoomStatus status);
+
+    @EntityGraph(attributePaths = {"item", "buyer", "seller"})
+    Optional<ChatRoom> findByItemIdAndBuyerId(Long itemId, Long buyerId);
 }

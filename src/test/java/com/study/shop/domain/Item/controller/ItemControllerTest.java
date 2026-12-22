@@ -416,13 +416,10 @@ class ItemControllerTest extends IntegrationTestBase {
             String token = loginAndGetAccessToken();
             Item item = createTestItem("기타", 100000, false);
 
-            // 먼저 RESERVED로 상태 변경
+            // RESERVED는 update API로 만들 수 없으므로(채팅 거래 확정으로만 가능) 엔티티로 직접 예약
+            item.reserve();
+            itemRepository.save(item);
             UpdateItemRequestDto reserveRequest = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED, null);
-            mockMvc.perform(put("/api/items/{itemId}", item.getId())
-                            .header("Authorization", "Bearer " + token)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(reserveRequest)))
-                    .andExpect(status().isOk());
 
             // RESERVED 상태에서 수정 재시도 → 403
             mockMvc.perform(put("/api/items/{itemId}", item.getId())
@@ -431,6 +428,50 @@ class ItemControllerTest extends IntegrationTestBase {
                             .content(objectMapper.writeValueAsString(reserveRequest)))
                     .andDo(print())
                     .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("update API로 RESERVED 상태로 변경 시 400 반환")
+        void updateItemFail_CannotSetReserved() throws Exception {
+            String token = loginAndGetAccessToken();
+            Item item = createTestItem("기타", 100000, false);
+
+            UpdateItemRequestDto request = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED, null);
+            mockMvc.perform(put("/api/items/{itemId}", item.getId())
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andDo(print())
+                    .andExpect(status().isBadRequest());
+
+            assertThat(itemRepository.findById(item.getId()).orElseThrow().getItemStatus()).isEqualTo(ItemStatus.ON_SALE);
+        }
+
+        @Test
+        @DisplayName("예약된 상품을 update API로 다른 상태로 변경 시 400 반환, 상태 없는 수정은 예약 유지")
+        void updateItem_ReservedStatusLocked() throws Exception {
+            String token = loginAndGetAccessToken();
+            Item item = createTestItem("기타", 100000, false);
+            item.reserve();
+            itemRepository.save(item);
+
+            UpdateItemRequestDto toOnSale = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.ON_SALE, null);
+            mockMvc.perform(put("/api/items/{itemId}", item.getId())
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(toOnSale)))
+                    .andExpect(status().isBadRequest());
+
+            UpdateItemRequestDto noStatus = new UpdateItemRequestDto("수정된 이름", "설명", 100000, false, null, null);
+            mockMvc.perform(put("/api/items/{itemId}", item.getId())
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(noStatus)))
+                    .andExpect(status().isOk());
+
+            Item after = itemRepository.findById(item.getId()).orElseThrow();
+            assertThat(after.getName()).isEqualTo("수정된 이름");
+            assertThat(after.getItemStatus()).isEqualTo(ItemStatus.RESERVED);
         }
 
         @Test
@@ -511,13 +552,9 @@ class ItemControllerTest extends IntegrationTestBase {
             String token = loginAndGetAccessToken();
             Item item = createTestItem("기타", 100000, false);
 
-            // RESERVED로 상태 변경 후 삭제 시도
-            UpdateItemRequestDto reserveRequest = new UpdateItemRequestDto("기타", "설명", 100000, false, ItemStatus.RESERVED, null);
-            mockMvc.perform(put("/api/items/{itemId}", item.getId())
-                            .header("Authorization", "Bearer " + token)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(objectMapper.writeValueAsString(reserveRequest)))
-                    .andExpect(status().isOk());
+            // RESERVED로 예약 후 삭제 시도
+            item.reserve();
+            itemRepository.save(item);
 
             mockMvc.perform(delete("/api/items/{itemId}", item.getId())
                             .header("Authorization", "Bearer " + token))

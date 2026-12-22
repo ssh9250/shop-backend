@@ -30,13 +30,17 @@ public class ChatMessageService {
                 .orElseThrow(() -> new ChatRoomNotFoundException(request.roomId()));
         Member sender = memberRepository.findMemberByEmail(senderEmail)
                 .orElseThrow(() -> new MemberNotFoundException(senderEmail));
+        chatRoom.validateParticipant(sender.getId());
 
         ChatMessage message = chatMessageRepository.save(ChatMessage.of(chatRoom, sender, request.content()));
         return ChatMessageResponse.from(message);
     }
 
     @Transactional(readOnly = true)
-    public List<ChatMessageResponse> getMessages(Long roomId) {
+    public List<ChatMessageResponse> getMessages(Long roomId, Long memberId) {
+        chatRoomRepository.findById(roomId)
+                .orElseThrow(() -> new ChatRoomNotFoundException(roomId))
+                .validateParticipant(memberId);
         return chatMessageRepository.findByChatRoomIdOrderByCreatedAtAsc(roomId)
                 .stream()
                 .map(ChatMessageResponse::from)

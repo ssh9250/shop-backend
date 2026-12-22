@@ -8,6 +8,7 @@ import com.study.shop.domain.member.entity.Member;
 import com.study.shop.domain.order.exception.StockNotEnoughException;
 import com.study.shop.global.enums.InstrumentCategory;
 import com.study.shop.global.enums.ItemStatus;
+import com.study.shop.global.enums.TradeType;
 import com.study.shop.global.util.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -38,6 +39,11 @@ public class Item extends BaseTimeEntity {
     private int price;
     private boolean used;
     private ItemStatus itemStatus;
+
+    // 생성 이후 변경 불가 (setter, 수정 DTO 없음). 기본값은 create()에서 C2C로 보장
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    private TradeType tradeType;
 
 //    @Version
     private int version;
@@ -76,7 +82,26 @@ public class Item extends BaseTimeEntity {
         }
     }
 
+    public void validateChattable() {
+        if (this.tradeType != TradeType.C2C) {
+            throw InvalidAccessException.notChattableTradeType();
+        }
+        if (this.itemStatus != ItemStatus.ON_SALE) {
+            throw InvalidAccessException.notChattableStatus(this.itemStatus);
+        }
+    }
+
+    // 일반 사용자 상품 등록: 항상 C2C
     public static Item create(Member seller, String name, String description, int stock, int price, boolean used) {
+        return createWith(seller, name, description, stock, price, used, TradeType.C2C);
+    }
+
+    // 관리자 상품 등록 전용: B2C
+    public static Item createB2c(Member seller, String name, String description, int stock, int price, boolean used) {
+        return createWith(seller, name, description, stock, price, used, TradeType.B2C);
+    }
+
+    private static Item createWith(Member seller, String name, String description, int stock, int price, boolean used, TradeType tradeType) {
         Item item = Item.builder()
                 .name(name)
                 .description(description)
@@ -84,6 +109,7 @@ public class Item extends BaseTimeEntity {
                 .price(price)
                 .used(used)
                 .itemStatus(ItemStatus.ON_SALE)
+                .tradeType(tradeType)
                 .build();
         item.assignMember(seller);
 
@@ -91,11 +117,12 @@ public class Item extends BaseTimeEntity {
     }
 
     public void update(UpdateItemRequestDto requestDto) {
+        validateStatusChange(requestDto.getStatus());
+
         this.name = requestDto.getName();
         this.description = requestDto.getDescription();
         this.price = requestDto.getPrice();
         this.used = requestDto.isUsed();
-        this.itemStatus = requestDto.getStatus();
 
         if (requestDto.getStock() != null) {
             this.stock = requestDto.getStock();
@@ -106,6 +133,16 @@ public class Item extends BaseTimeEntity {
         }
 
         syncStatusWithStock();
+    }
+
+    // RESERVED 진입/이탈은 채팅방 거래 확정(reserve())으로만 가능 → 상품과 채팅방 상태 불일치 방지
+    private void validateStatusChange(ItemStatus requested) {
+        if (requested == null || requested == this.itemStatus) {
+            return;
+        }
+        if (requested == ItemStatus.RESERVED || this.itemStatus == ItemStatus.RESERVED) {
+            throw InvalidAccessException.reservedStatusLocked();
+        }
     }
 
     private void syncStatusWithStock() {
@@ -139,6 +176,9 @@ public class Item extends BaseTimeEntity {
     }
 
     public void reserve() {
+        if (this.itemStatus != ItemStatus.ON_SALE) {
+            throw InvalidAccessException.notReservable(this.itemStatus);
+        }
         this.itemStatus = ItemStatus.RESERVED;
     }
 }

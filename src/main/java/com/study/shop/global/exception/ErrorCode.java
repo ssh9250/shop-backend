@@ -30,6 +30,14 @@ public enum ErrorCode {
 
     // CHAT
     CHAT_ROOM_NOT_FOUND("채팅방을 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+    CHAT_NOT_ALLOWED_TRADE_TYPE("개인 간 거래(C2C) 상품만 채팅할 수 있습니다.", HttpStatus.BAD_REQUEST),
+    CHAT_NOT_ALLOWED_ITEM_STATUS("채팅할 수 없는 상품입니다. 아이템 상태 : %s", HttpStatus.BAD_REQUEST),
+    CHAT_ACCESS_DENIED("채팅방 참여자만 접근할 수 있습니다.", HttpStatus.FORBIDDEN),
+    ITEM_RESERVED_STATUS_LOCKED("예약 상태는 직접 변경할 수 없습니다. 채팅방에서 거래를 확정해주세요.", HttpStatus.BAD_REQUEST),
+    CHAT_ONLY_SELLER_CAN_CONFIRM("판매자만 거래를 확정할 수 있습니다.", HttpStatus.FORBIDDEN),
+    CHAT_ROOM_NOT_OPEN("거래를 확정할 수 없는 채팅방입니다. 채팅방 상태 : %s", HttpStatus.CONFLICT),
+    ITEM_NOT_RESERVABLE("예약할 수 없는 상품입니다. 아이템 상태 : %s", HttpStatus.CONFLICT),
+    SELF_CHAT("본인 상품에는 채팅할 수 없습니다.", HttpStatus.BAD_REQUEST),
 
     // etc
     INVALID_REQUEST("잘못된 요청입니다.", HttpStatus.BAD_REQUEST),

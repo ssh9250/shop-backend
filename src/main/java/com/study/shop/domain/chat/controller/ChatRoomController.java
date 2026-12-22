@@ -37,12 +37,23 @@ public class ChatRoomController {
     }
 
     @GetMapping("/{roomId}")
-    public ResponseEntity<ApiResponse<ChatRoomResponse>> getRoom(@PathVariable Long roomId) {
-        return ResponseEntity.ok(ApiResponse.success(chatRoomService.getRoom(roomId)));
+    public ResponseEntity<ApiResponse<ChatRoomResponse>> getRoom(
+            @PathVariable Long roomId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(ApiResponse.success(chatRoomService.getRoom(roomId, userDetails.getMemberId())));
+    }
+
+    @PostMapping("/{roomId}/confirm")
+    public ResponseEntity<ApiResponse<ChatRoomResponse>> confirmDeal(
+            @PathVariable Long roomId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(ApiResponse.success(chatRoomService.confirmDeal(roomId, userDetails.getMemberId())));
     }
 
     @GetMapping("/{roomId}/messages")
-    public ResponseEntity<ApiResponse<List<ChatMessageResponse>>> getMessages(@PathVariable Long roomId) {
-        return ResponseEntity.ok(ApiResponse.success(chatMessageService.getMessages(roomId)));
+    public ResponseEntity<ApiResponse<List<ChatMessageResponse>>> getMessages(
+            @PathVariable Long roomId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(ApiResponse.success(chatMessageService.getMessages(roomId, userDetails.getMemberId())));
     }
 }
